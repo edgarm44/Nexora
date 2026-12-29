@@ -22,6 +22,7 @@ export interface Unite {
   regexHtml?: RegExp; // pour le type "html" : vérifie le code source tapé, pas une sortie exécutée
   indiceHtml?: string;
   explicationReponse?: string; // affiché après la bonne réponse, pour détailler le pourquoi
+  essaiLibre?: boolean; // pour le type "qcm" : autorise à réessayer après une mauvaise réponse, au lieu de révéler direct
 }
 
 export interface OptionsMoteur {
@@ -310,20 +311,33 @@ export function initExercices(opts: OptionsMoteur) {
         </div>
       `;
       const boutons = zone.querySelectorAll<HTMLButtonElement>(".option");
+      let echecDejaEnregistre = false;
       boutons.forEach((btn) => {
         btn.addEventListener("click", () => {
           const choisi = Number(btn.dataset.index);
-          boutons.forEach((b) => (b.disabled = true));
           const correct = choisi === u.bonneOption;
           if (correct) {
+            boutons.forEach((b) => (b.disabled = true));
             btn.classList.add("bonne");
-          } else {
-            btn.classList.add("mauvaise");
-            boutons[u.bonneOption!].classList.add("bonne");
+            proposerSuite(true);
+            return;
+          }
+          if (!echecDejaEnregistre) {
+            echecDejaEnregistre = true;
             enregistrerEchecQcm();
             enregistrerEchecExercice(`${opts.cleProgres}:${u.id}`, u.titre, hrefNiveau);
           }
-          proposerSuite(correct);
+          if (u.essaiLibre) {
+            // Mode plus doux : on retire juste la mauvaise piste, et on laisse
+            // réessayer parmi les options restantes, sans révéler la bonne.
+            btn.disabled = true;
+            btn.classList.add("mauvaise");
+          } else {
+            boutons.forEach((b) => (b.disabled = true));
+            btn.classList.add("mauvaise");
+            boutons[u.bonneOption!].classList.add("bonne");
+            proposerSuite(false);
+          }
         });
       });
     } else if (u.type === "completer" || u.type === "ecrire") {
