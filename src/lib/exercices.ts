@@ -455,7 +455,14 @@ export function initExercices(opts: OptionsMoteur) {
             enregistrerEchecExercice(`${opts.cleProgres}:${u.id}`, u.titre, hrefNiveau);
           }
         } catch (err: any) {
-          const brut = String(err?.message ?? err).split("\n").pop() ?? "Erreur";
+          // .pop() seul prenait parfois une ligne vide finale du message
+          // d'erreur Python, ce qui faisait échouer toutes les traductions
+          // ci-dessous et affichait le message générique de repli.
+          const lignesMessage = String(err?.message ?? err)
+            .split("\n")
+            .map((l) => l.trim())
+            .filter((l) => l.length > 0);
+          const brut = lignesMessage[lignesMessage.length - 1] ?? "Erreur";
           sortie.className = "terminal-sortie erreur";
           sortie.textContent = brut;
           suite.innerHTML = `<p class="retour ko" style="margin-top: 1rem;">${traduireErreurPython(brut)}</p>`;
